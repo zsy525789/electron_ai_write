@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <title>go write</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <script>
+      // 首屏前应用主题，避免刷新闪白。键名必须与 useTheme.js 保持一致。
+      ;(function () {
+        try {
+          var mode = localStorage.getItem('qw-theme') || 'system'
+          var dark =
+            mode === 'dark' ||
+            (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', dark)
+
+          // 恢复上次选的主题色（避免首屏闪一下默认靛蓝）
+          var shades = JSON.parse(localStorage.getItem('qw-accent-vars') || 'null')
+          if (shades) {
+            Object.keys(shades).forEach(function (k) {
+              document.documentElement.style.setProperty('--color-indigo-' + k, shades[k])
+            })
+          }
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body class="h-full bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
+    <div id="app" class="h-full"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

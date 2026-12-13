@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 可点击元素统一手型光标（Chromium 下 button 默认是 default） */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* 细滚动条：Chromium/Electron 下常驻可见（占 10px 布局宽度） */
+.scroll-thin::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background-color: var(--color-neutral-300);
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background-clip: content-box;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-neutral-400);
+}
+
+.dark .scroll-thin::-webkit-scrollbar-thumb {
+  background-color: var(--color-neutral-600);
+}
+
+.dark .scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-neutral-500);
+}
