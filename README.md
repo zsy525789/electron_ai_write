@@ -4,12 +4,12 @@
 
 > Electron + Vue 3 + Tailwind CSS v4，界面为纯 Tailwind 工具类实现。
 
-![界面预览](docs/screenshot-light.png)
+![界面预览](docs/prew-light.png)
 
 <details>
 <summary>深色主题</summary>
 
-![深色主题](docs/screenshot-dark.png)
+![深色主题](docs/prew-dark.png)
 
 </details>
 

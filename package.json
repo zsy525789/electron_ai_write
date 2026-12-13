@@ -5,13 +5,13 @@
   "main": "./out/main/index.js",
   "author": "zsy <526384196@qq.com>",
   "license": "MIT",
-  "homepage": "https://github.com/zsy/go-write#readme",
+  "homepage": "https://github.com/zsy525789/electron_ai_write#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zsy/go-write.git"
+    "url": "git+https://github.com/zsy525789/electron_ai_write.git"
   },
   "bugs": {
-    "url": "https://github.com/zsy/go-write/issues"
+    "url": "https://github.com/zsy525789/electron_ai_write/issues"
   },
   "scripts": {
     "start": "electron-vite preview",
