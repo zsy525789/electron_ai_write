@@ -68,3 +68,7 @@ app.config.json            # 窗口尺寸与默认主题（改动后自动重启
 - 数据目录：开发时在 `localStorage`；打包后位于 `%APPDATA%\go write`。
 - 暂不支持解析 `.docx` / `.pdf` / `.epub`，导入时会明确提示。
 - 仅面向个人本地写作，未接入账号与云同步。
+
+## License
+
+[MIT](LICENSE) © 2026 [zsy](mailto:526384196@qq.com)

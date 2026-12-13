@@ -1,10 +1,18 @@
-﻿{
-  "name": "electron_vue3",
+{
+  "name": "go-write",
   "version": "1.0.0",
-  "description": "go write · Electron + Vue 3 + Tailwind v4",
+  "description": "go write · 本地优先的中文写作桌面应用（Electron + Vue 3 + Tailwind v4）",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "zsy <526384196@qq.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/zsy/go-write#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zsy/go-write.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zsy/go-write/issues"
+  },
   "scripts": {
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
@@ -34,4 +42,3 @@
     "vue-eslint-parser": "^10.4.1"
   }
 }
-
