@@ -24,6 +24,20 @@ const defaultBody = computed(
 
 const chapterKey = computed(() => `${props.work?.id ?? ''}-${props.chapter?.no ?? 0}`)
 const isEmptyNovel = computed(() => props.work?.type === 'novel' && !props.chapter)
+const isEssay = computed(() => props.work?.type === 'essay')
+
+/** 内容标识：随笔看作品，小说看章节——切换时都要重载正文 */
+const contentKey = computed(() => (isEssay.value ? props.work?.id : props.chapter?.no) ?? '')
+
+/** 当前可编辑内容（随笔挂作品，小说挂章节） */
+const currentBody = computed(() =>
+  isEssay.value ? props.work?.body : props.chapter?.body
+)
+
+/** 当前字数（随笔用作品字数） */
+const currentWords = computed(() =>
+  isEssay.value ? (props.work?.words ?? 0) : (props.chapter?.words ?? 0)
+)
 
 /** 全书字数（实时：章节 words 由输入/导入/插入素材更新） */
 const workWords = computed(() => {
@@ -37,6 +51,7 @@ const workWords = computed(() => {
 const initialHtml = ref('')
 
 function initialContent() {
+  if (isEssay.value) return props.work?.body || '<p><br></p>'
   // 新建章节的 body 是 ''，属于“有正文但为空”，不能落到示例正文
   if (props.chapter?.body !== undefined) return props.chapter.body || '<p><br></p>'
   if (props.work?.id === 'n1' && props.chapter) return defaultBody.value
@@ -47,23 +62,18 @@ onMounted(() => {
   initialHtml.value = initialContent()
 })
 
-watch(
-  () => props.chapter?.no,
-  () => {
-    initialHtml.value = initialContent()
-  }
-)
+watch(contentKey, () => {
+  initialHtml.value = initialContent()
+  outlines.value[chapterKey.value] = outlines.value[chapterKey.value] ?? ''
+})
 
 // 外部改写正文（如插入素材）时同步到编辑器；正在输入时不动，避免抢光标
-watch(
-  () => props.chapter?.body,
-  (v) => {
-    if (!editor.value) return
-    if (document.activeElement === editor.value) return
-    const next = v ?? '<p><br></p>'
-    if (editor.value.innerHTML !== next) editor.value.innerHTML = next
-  }
-)
+watch(currentBody, (v) => {
+  if (!editor.value) return
+  if (document.activeElement === editor.value) return
+  const next = v ?? '<p><br></p>'
+  if (editor.value.innerHTML !== next) editor.value.innerHTML = next
+})
 const outline = computed({
   get: () => outlines.value[chapterKey.value] ?? '',
   set: (v) => {
@@ -165,7 +175,7 @@ defineExpose({ getHtml: () => editor.value?.innerHTML ?? '' })
             <span>第 {{ chapter.no }} 章</span>
           </template>
           <span class="h-2.5 w-px bg-neutral-300 dark:bg-neutral-700"></span>
-          <span>{{ chapter?.words ? chapter.words.toLocaleString() + ' 字' : '0 字' }}</span>
+          <span>{{ currentWords ? currentWords.toLocaleString() + ' 字' : '0 字' }}</span>
         </div>
 
         <h2
@@ -212,7 +222,7 @@ defineExpose({ getHtml: () => editor.value?.innerHTML ?? '' })
     <!-- 大纲 -->
     <div v-show="view === 'outline'" class="min-h-0 flex-1 overflow-y-auto bg-neutral-50 p-6 dark:bg-neutral-950">
       <div class="mx-auto max-w-2xl">
-        <h2 class="text-[13px] font-semibold text-neutral-700 dark:text-neutral-300">本章大纲</h2>
+        <h2 class="text-[13px] font-semibold text-neutral-700 dark:text-neutral-300">{{ isEssay ? '大纲' : '本章大纲' }}</h2>
         <textarea
           v-model="outline"
           rows="14"
@@ -225,14 +235,18 @@ defineExpose({ getHtml: () => editor.value?.innerHTML ?? '' })
     <!-- 状态栏 -->
     <div class="flex h-7 shrink-0 items-center justify-between border-t border-neutral-200 bg-white px-4 text-[11px] text-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-500">
       <div class="flex items-center gap-3.5">
-        <span>第 {{ chapter?.no ?? 0 }} 章</span>
-        <span>本章 {{ chapter?.words ? chapter.words.toLocaleString() : 0 }} 字</span>
-        <span>全本 {{ workWords.toLocaleString() }} 字</span>
+        <span v-if="!isEssay">第 {{ chapter?.no ?? 0 }} 章</span>
+        <span v-if="!isEssay">本章 {{ currentWords.toLocaleString() }} 字</span>
+        <span v-if="!isEssay">全本 {{ workWords.toLocaleString() }} 字</span>
+        <template v-else>
+          <span>随笔</span>
+          <span>全文 {{ workWords.toLocaleString() }} 字</span>
+        </template>
       </div>
       <div class="flex items-center gap-3.5">
         <span>自动保存已开启</span>
         <span>UTF-8</span>
-        <span class="tabular-nums">第 {{ chapter?.no ?? 0 }} / {{ work?.total ?? 0 }} 章</span>
+        <span v-if="!isEssay" class="tabular-nums">第 {{ chapter?.no ?? 0 }} / {{ work?.total ?? 0 }} 章</span>
       </div>
     </div>
   </div>

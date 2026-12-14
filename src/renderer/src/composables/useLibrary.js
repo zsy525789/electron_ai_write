@@ -13,6 +13,8 @@ const STORAGE_KEY = 'qw-library'
 const novels = ref([])
 const essays = ref([])
 const materials = ref([])
+/** 上次打开的作品/章节，随书架一起持久化 */
+let restoredSelection = null
 
 /** 从本地存储恢复书架；首次运行才使用内置示例数据 */
 function restoreLibrary() {
@@ -22,6 +24,10 @@ function restoreLibrary() {
       novels.value = raw.novels
       essays.value = Array.isArray(raw.essays) ? raw.essays : []
       materials.value = Array.isArray(raw.materials) ? raw.materials : []
+      restoredSelection = {
+        activeId: raw.activeId ?? '',
+        activeChapterNo: raw.activeChapterNo ?? 0
+      }
       return true
     }
   } catch {
@@ -36,22 +42,40 @@ if (!restoreLibrary()) {
 }
 
 const query = ref('')
-const activeId = ref(novels.value[0]?.id ?? '')
-const activeChapterNo = ref(latestChapter(novels.value[0])?.no ?? 0)
+const allIds = [...novels.value, ...essays.value].map((w) => w.id)
+const firstWork =
+  novels.value.find((w) => w.id === restoredSelection?.activeId) ??
+  essays.value.find((w) => w.id === restoredSelection?.activeId) ??
+  novels.value[0] ??
+  essays.value[0] ??
+  null
+
+const activeId = ref(firstWork?.id ?? '')
+const activeChapterNo = ref(
+  restoredSelection?.activeId === firstWork?.id && restoredSelection?.activeChapterNo
+    ? restoredSelection.activeChapterNo
+    : (latestChapter(firstWork)?.no ?? 0)
+)
 const sidebarCollapsed = ref(false)
 const collapsedGroups = ref({ novel: false, essay: false })
 
 // 任何改动都落盘，刷新 / 重启不丢数据
 let saveTimer = null
 watch(
-  [novels, essays, materials],
+  [novels, essays, materials, activeId, activeChapterNo],
   () => {
     clearTimeout(saveTimer)
     saveTimer = setTimeout(() => {
       try {
         localStorage.setItem(
           STORAGE_KEY,
-          JSON.stringify({ novels: novels.value, essays: essays.value, materials: materials.value })
+          JSON.stringify({
+            novels: novels.value,
+            essays: essays.value,
+            materials: materials.value,
+            activeId: activeId.value,
+            activeChapterNo: activeChapterNo.value
+          })
         )
       } catch {
         /* 容量不足时忽略 */
@@ -128,7 +152,8 @@ function createWork({ type, title, genre }) {
     color: type === 'novel' ? 'bg-slate-700' : 'bg-neutral-800',
     read: 0,
     total: 0,
-    words: type === 'essay' ? 0 : undefined,
+    words: 0,
+    body: type === 'essay' ? '<p><br></p>' : undefined,
     meta: '新建 · 刚刚',
     characters: [],
     volumes: []
@@ -230,7 +255,7 @@ function setChapterBody(no, html) {
   const ch = currentChapters().find((c) => c.no === no)
   if (!ch) return
   ch.body = html
-  ch.words = html.replace(/<[^>]*>/g, '').replace(/\s/g, '').length
+  ch.words = countWords(html)
 }
 
 /** 往当前章节末尾追加一段（素材插入用） */
@@ -240,8 +265,28 @@ function appendToChapter(no, text) {
   const base = ch.body && ch.body !== '<p><br></p>' ? ch.body : ''
   const html = `${base}<p>${text}</p>`
   ch.body = html
-  ch.words = html.replace(/<[^>]*>/g, '').replace(/\s/g, '').length
+  ch.words = countWords(html)
   return true
+}
+
+/** 随笔正文写回（随笔没有章节，body 挂在作品上） */
+function setEssayBody(html) {
+  const work = activeWork.value
+  if (!work || work.type !== 'essay') return
+  work.body = html
+  work.words = countWords(html)
+}
+
+/** 素材插入：随笔写作品，小说写当前章节 */
+function appendText(text) {
+  const work = activeWork.value
+  if (!work) return false
+  if (work.type === 'essay') {
+    const base = work.body && work.body !== '<p><br></p>' ? work.body : ''
+    setEssayBody(`${base}<p>${text}</p>`)
+    return true
+  }
+  return appendToChapter(activeChapterNo.value, text)
 }
 
 /* ---------------- 角色 ---------------- */
@@ -329,7 +374,9 @@ export function useLibrary() {
     renameChapter,
     deleteChapter,
     setChapterBody,
+    setEssayBody,
     appendToChapter,
+    appendText,
     activeCharacters,
     addCharacter,
     renameCharacter,

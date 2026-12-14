@@ -159,12 +159,22 @@ function onAddMaterial(payload) {
   notify(`已添加素材「${m.title}」`)
 }
 
-function onInsertMaterial(material) {  if (!activeChapter.value) {
+function onBodyUpdate(html) {
+  if (activeWork.value?.type === 'essay') lib.setEssayBody(html)
+  else lib.setChapterBody(activeChapterNo.value, html)
+}
+
+function onInsertMaterial(material) {
+  if (!activeWork.value) {
+    notify('先打开一部作品再插入')
+    return
+  }
+  if (activeWork.value.type === 'novel' && !activeChapter.value) {
     notify('先打开一章再插入')
     return
   }
-  const ok = lib.appendToChapter(activeChapterNo.value, material.content)
-  if (ok) notify(`已插入「${material.title}」到第 ${activeChapterNo.value} 章末尾`)
+  const ok = lib.appendText(material.content)
+  if (ok) notify(`已插入「${material.title}」`)
 }
 
 function onMenuSelect(key) {
@@ -387,7 +397,7 @@ const exportContent = () => editorRef.value?.getHtml?.() ?? ''
             :settings="settings"
             :view="view"
             @update:view="view = $event"
-            @update:body="lib.setChapterBody(activeChapterNo, $event)"
+            @update:body="onBodyUpdate"
           />
         </div>
       </main>
@@ -407,7 +417,7 @@ const exportContent = () => editorRef.value?.getHtml?.() ?? ''
     <MaterialDialog
       :open="modal === 'materials'"
       :materials="materials"
-      :can-insert="!!activeChapter"
+      :can-insert="!!activeWork && (activeWork.type === 'essay' || !!activeChapter)"
       @close="modal = null"
       @add="onAddMaterial"
       @remove="lib.removeMaterial"
